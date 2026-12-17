@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Conquest: Age of Ideologies</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚔️</text></svg>" />
+</head>
+<body>
+  <canvas id="map"></canvas>
+
+  <!-- ============ MAIN MENU ============ -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-card">
+      <h1 class="logo">CONQUEST</h1>
+      <p class="subtitle">Age of Ideologies</p>
+      <p class="pitch">Lead your nation, pick your ideology, and take over the world, alone or with friends.</p>
+      <label class="field">Your name <input id="player-name" maxlength="18" placeholder="Commander" /></label>
+      <div class="menu-buttons">
+        <button class="btn primary big" id="btn-single">▶ Single Player</button>
+        <button class="btn big" id="btn-online">🌐 Online Co-op</button>
+        <button class="btn big" id="btn-local">🖥 Co-op on this device (tabs)</button>
+        <button class="btn ghost" id="btn-help">How to play</button>
+      </div>
+      <p class="hint" id="online-hint"></p>
+    </div>
+  </section>
+
+  <!-- ============ JOIN / HOST ============ -->
+  <section id="screen-room" class="screen">
+    <div class="menu-card">
+      <h2 id="room-title">Online Co-op</h2>
+      <p class="hint" id="room-desc"></p>
+      <label class="field">Your name <input id="room-name" maxlength="18" placeholder="Commander" /></label>
+      <div class="menu-buttons">
+        <button class="btn primary big" id="btn-host">Create a room</button>
+        <div class="join-row">
+          <input id="join-code" maxlength="6" placeholder="ROOM CODE" />
+          <button class="btn big" id="btn-join">Join</button>
+        </div>
+        <button class="btn ghost" data-back>← Back</button>
+      </div>
+      <p class="error" id="room-error"></p>
+    </div>
+  </section>
+
+  <!-- ============ SETUP / LOBBY ============ -->
+  <section id="screen-setup" class="screen">
+    <div class="setup-card">
+      <div class="setup-head">
+        <h2 id="setup-title">New Game</h2>
+        <div id="room-code-box" class="room-code hidden">
+          Room <b id="room-code"></b>
+          <button class="btn small" id="btn-copy-link">Copy invite link</button>
+        </div>
+      </div>
+
+      <div class="setup-grid">
+        <div class="setup-col">
+          <h3>Your nation</h3>
+          <div id="seat-row" class="row hidden">
+            <label class="field">Nation
+              <select id="my-slot"></select>
+            </label>
+            <label class="field">Your role
+              <select id="my-role"></select>
+            </label>
+          </div>
+          <p class="hint" id="role-hint"></p>
+          <div id="leader-fields">
+            <label class="field">Country name <input id="nation-name" maxlength="20" placeholder="e.g. Valdoria" /></label>
+            <h4>Government</h4>
+            <div id="gov-cards" class="gov-cards"></div>
+          </div>
+        </div>
+
+        <div class="setup-col">
+          <h3>World</h3>
+          <div id="host-settings">
+            <label class="field">Map size <select id="set-map"></select></label>
+            <label class="field">AI rival nations <select id="set-ai"></select></label>
+            <label class="field">AI difficulty <select id="set-diff"></select></label>
+            <label class="field" id="mode-field">Player teams
+              <select id="set-mode">
+                <option value="coop">Co-op: all player nations are allied</option>
+                <option value="versus">Versus: player nations are rivals</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint" id="settings-readonly"></p>
+
+          <div id="lobby-players" class="hidden">
+            <h3>Players</h3>
+            <ul id="player-list"></ul>
+            <p class="hint">Pick the same nation as a friend to run one government together (Leader, General, Minister).
+              Pick different nations to lead allied countries side by side.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-actions">
+        <button class="btn ghost" id="btn-setup-back">← Leave</button>
+        <span class="error" id="setup-error"></span>
+        <button class="btn primary big" id="btn-start">Start Conquest</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ IN-GAME HUD ============ -->
+  <section id="hud" class="hidden">
+    <header id="topbar">
+      <div class="tb-nation"><span id="tb-flag" class="flag"></span><div><b id="tb-name"></b><small id="tb-sub"></small></div></div>
+      <div class="tb-stat" title="Gold (income per second)">💰 <b id="tb-gold"></b> <small id="tb-income"></small></div>
+      <div class="tb-stat" title="Total troops">🪖 <b id="tb-troops"></b></div>
+      <div class="tb-stat" title="Regions held / share of the world (70% wins)">🗺 <b id="tb-regions"></b> <small id="tb-share"></small></div>
+      <div class="tb-stat stab" title="Stability: production, uprisings and elections depend on it">
+        ⚖ <div class="bar"><div id="tb-stab"></div></div> <b id="tb-stab-n"></b>
+      </div>
+      <div class="tb-stat" title="Game clock">⏱ <b id="tb-time"></b></div>
+      <div class="tb-send" title="Share of troops sent per order (keys 1-4)">
+        Send <button data-pct="0.25">25%</button><button data-pct="0.5" class="on">50%</button><button data-pct="0.75">75%</button><button data-pct="1">100%</button>
+      </div>
+      <div class="tb-buttons">
+        <button class="btn small" id="btn-pause" title="Pause (P)">❚❚</button>
+        <button class="btn small" id="btn-speed" title="Game speed">1×</button>
+        <button class="btn small" id="btn-ingame-help" title="Help">?</button>
+        <button class="btn small" id="btn-quit" title="Quit to menu">✕</button>
+      </div>
+    </header>
+
+    <aside id="panel-left" class="panel">
+      <h4>Nations</h4>
+      <div id="proposals"></div>
+      <ul id="nation-list"></ul>
+      <div id="team-box" class="hidden">
+        <h4>Your government</h4>
+        <ul id="team-list"></ul>
+      </div>
+    </aside>
+
+    <aside id="panel-right" class="panel">
+      <h4 id="powers-title">Powers</h4>
+      <div id="buffs"></div>
+      <div id="abilities"></div>
+      <button class="btn reform" id="btn-reform">🔄 Change government <small>250g</small></button>
+      <div id="region-panel"></div>
+    </aside>
+
+    <div id="log-box">
+      <ul id="log"></ul>
+      <form id="chat-form" class="hidden"><input id="chat-input" maxlength="200" placeholder="Team chat (Enter)" /></form>
+    </div>
+
+    <div id="targeting" class="hidden"></div>
+    <div id="spectator" class="hidden">Spectating. Your nation has fallen, but you can watch your allies.</div>
+  </section>
+
+  <div id="toasts"></div>
+
+  <!-- ============ MODALS ============ -->
+  <div id="modal-help" class="modal hidden">
+    <div class="modal-card wide">
+      <h2>How to play</h2>
+      <div class="help-grid">
+        <div>
+          <h3>Goal</h3>
+          <p>Control <b>70% of the world</b> (with your co-op team) or eliminate every rival.</p>
+          <h3>Armies</h3>
+          <ul>
+            <li><b>Drag</b> from your region to any region to send troops. Or click to select (Shift-click for more), then click a target.</li>
+            <li>Keys <kbd>1</kbd>-<kbd>4</kbd> set how many troops go: 25/50/75/100%.</li>
+            <li><kbd>A</kbd> selects all your regions, <kbd>Esc</kbd> clears.</li>
+            <li>Armies march through your own and allied land, and cross the sea along dashed sea lanes.</li>
+            <li>Attack beats defense when attackers × attack bonus exceed defenders × defense bonus (forts, capitals).</li>
+          </ul>
+          <h3>Camera</h3>
+          <p>Drag empty sea or right-drag to pan, scroll to zoom, <kbd>F</kbd> jumps to your capital. <kbd>G</kbd> pings the map for teammates.</p>
+        </div>
+        <div>
+          <h3>Governments</h3>
+          <p><b>☭ Communism</b>: huge armies, little gold. Five-Year Plans, Mass Mobilization, Propaganda that flips weak regions, Purges.</p>
+          <p><b>$ Capitalism</b>: rich. Hire mercenaries, buy regions outright, trade deals. Elections every 3 minutes reward high stability.</p>
+          <p><b>♛ Empire</b>: fast, hard-hitting legions, a fortress capital, provincial taxes and tribute demands, but stability suffers as you grow.</p>
+          <p>You can switch government mid-game (250 gold, −25 stability).</p>
+          <h3>Stability</h3>
+          <p>High stability boosts production. Below 25, regions may revolt and break away. Wars, conquest and some powers move it.</p>
+          <h3>Co-op roles</h3>
+          <p>Share a nation and split the job: <b>👑 Leader</b> (diplomacy, state powers, armies), <b>🎖️ General</b> (armies, military powers), <b>💰 Minister</b> (upgrades, economic powers). Unfilled roles fall to the Leader.</p>
+        </div>
+      </div>
+      <div class="modal-actions"><button class="btn primary" data-close>Got it</button></div>
+    </div>
+  </div>
+
+  <div id="modal-reform" class="modal hidden">
+    <div class="modal-card">
+      <h2>Change government</h2>
+      <p class="hint">Costs 250 gold and 25 stability. Your abilities change immediately.</p>
+      <div id="reform-cards" class="gov-cards"></div>
+      <div class="modal-actions"><button class="btn ghost" data-close>Cancel</button></div>
+    </div>
+  </div>
+
+  <div id="modal-over" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="over-title"></h2>
+      <p id="over-reason" class="hint"></p>
+      <table id="over-stats"></table>
+      <div class="modal-actions">
+        <button class="btn" id="btn-over-watch">Keep watching</button>
+        <button class="btn primary" id="btn-over-menu">Main menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

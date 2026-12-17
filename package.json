@@ -1,0 +1,10 @@
+{
+  "name": "conquest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Conquest: Age of Ideologies, a real-time territory conquest game with co-op",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}
